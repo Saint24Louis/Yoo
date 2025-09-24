@@ -1,0 +1,282 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PHY108 — 50-question Timed Test</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{max-width:900px;margin:18px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center}
+    .card{border:1px solid #ddd;border-radius:8px;padding:14px;margin:10px 0}
+    .question{margin:12px 0}
+    .choices label{display:block;margin:6px 0}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .timer{font-weight:700}
+    button{padding:8px 12px;border-radius:6px;border:1px solid #888;background:white;cursor:pointer}
+    button.primary{background:#0b74de;color:white;border:none}
+    .score{font-size:1.2rem;font-weight:700}
+    .hidden{display:none}
+    .note{font-size:0.9rem;color:#444}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PHY108 — 50-question Timed Test</h1>
+    <div class="timer">Time left: <span id="time">20:00</span></div>
+  </header>  <p class="note">Questions are drawn at random from your PHY108 question bank. (Source: your uploaded PHY108.pdf). fileciteturn7file4</p>  <div class="card" id="setup">
+    <div class="controls">
+      <label>Number of questions: <strong>50</strong></label>
+      <label>Timer: <strong>20 minutes</strong></label>
+      <button id="startBtn" class="primary">Start Test</button>
+      <button id="shuffleBtn">Show a new random set (before starting)</button>
+      <button id="downloadBtn">Download HTML copy</button>
+    </div>
+  </div>  <form id="testForm" class="hidden">
+    <div id="questions"></div>
+    <div style="margin-top:12px">
+      <button type="button" id="submitBtn" class="primary">Submit answers</button>
+      <button type="button" id="resetBtn">Restart</button>
+    </div>
+  </form>  <div id="result" class="card hidden"></div>  <script>
+    // Question bank taken from the uploaded PHY108.pdf (Ohm's law + Refraction questions)
+    const questionBank = [
+      {q:"The law relating current, voltage, and resistance is called:",c:["Newton’s law","Ohm’s law","Faraday’s law","Joule’s law"],a:1},
+      {q:"The device used to measure current in the circuit is:",c:["Voltmeter","Ammeter","Rheostat","Galvanometer"],a:1},
+      {q:"The device used to measure potential difference is:",c:["Ammeter","Voltmeter","Rheostat","Switch"],a:1},
+      {q:"In Ohm’s law experiment, the resistance is determined from:",c:["V/I","I/V","VI","V + I"],a:0},
+      {q:"The SI unit of resistance is:",c:["Volt","Ampere","Ohm (Ω)","Watt"],a:2},
+      {q:"Ohm’s law states that at constant temperature, current is:",c:["Inversely proportional to voltage","Proportional to resistance","Directly proportional to voltage","Constant"],a:2},
+      {q:"The main component that provides resistance in the experiment is:",c:["Ammeter","Voltmeter","Resistor/wire","Cell"],a:2},
+      {q:"The voltmeter is always connected:",c:["In series","In parallel","Across battery","With switch"],a:1},
+      {q:"The ammeter is always connected:",c:["In series","In parallel","Across resistor","With switch"],a:0},
+      {q:"In the experiment, the slope of V-I graph represents:",c:["Voltage","Current","Resistance","Power"],a:2},
+      {q:"If voltage increases while resistance is constant, current:",c:["Decreases","Increases","Remains zero","Becomes infinite"],a:1},
+      {q:"The ratio V/I remains:",c:["Constant","Zero","Increasing","Decreasing"],a:0},
+      {q:"In the Ohm’s law experiment, which factor must remain constant?",c:["Temperature","Pressure","Volume","Mass"],a:0},
+      {q:"A resistor obeying Ohm’s law is called:",c:["Ohmic conductor","Non-ohmic conductor","Capacitor","Semiconductor"],a:0},
+      {q:"Which of these is a non-ohmic device?",c:["Resistor","Copper wire","Filament bulb","Nichrome wire"],a:2},
+      {q:"The graph of V against I for an ohmic conductor is:",c:["Curved","Straight line through origin","Parabola","Hyperbola"],a:1},
+      {q:"Resistance depends on:",c:["Length and area of conductor","Density and mass","Pressure and temperature only","None"],a:0},
+      {q:"SI unit of current is:",c:["Volt","Watt","Ampere","Ohm"],a:2},
+      {q:"SI unit of potential difference is:",c:["Ampere","Volt","Ohm","Watt"],a:1},
+      {q:"The work done per unit charge is:",c:["Resistance","Power","Potential difference","Current"],a:2},
+      {q:"A device that provides electrical energy is:",c:["Battery","Resistor","Ammeter","Switch"],a:0},
+      {q:"The opposition to flow of current is:",c:["Voltage","Resistance","Charge","Power"],a:1},
+      {q:"If R = 2 Ω and I = 3 A, voltage = ?",c:["5 V","6 V","1.5 V","9 V"],a:1},
+      {q:"If V = 12 V and I = 4 A, resistance = ?",c:["48 Ω","3 Ω","16 Ω","8 Ω"],a:1},
+      {q:"Which instrument is used to vary resistance?",c:["Voltmeter","Rheostat","Ammeter","Battery"],a:1},
+      {q:"A straight line graph of V against I shows:",c:["Ohm’s law verified","Ohm’s law disproved","No relation","Resistance zero"],a:0},
+      {q:"If current is doubled while resistance is constant, voltage:",c:["Doubles","Halves","Remains same","Becomes zero"],a:0},
+      {q:"The heating effect of current is governed by:",c:["Faraday’s law","Joule’s law","Ohm’s law","Newton’s law"],a:1},
+      {q:"If I = 2 A and R = 5 Ω, power = ?",c:["20 W","10 W","2.5 W","4 W"],a:0},
+      {q:"Which factor affects resistance of a wire?",c:["Length","Cross-sectional area","Temperature","All of the above"],a:3},
+      {q:"Copper is used as connecting wire because it has:",c:["High resistance","Low resistance","High temperature coefficient","Poor conductivity"],a:1},
+      {q:"The graph of current against voltage is called:",c:["V-I characteristic","Load line","Power curve","Current density curve"],a:0},
+      {q:"Current is defined as:",c:["Charge × time","Charge / time","Voltage × resistance","Resistance / charge"],a:1},
+      {q:"The area under V-I graph gives:",c:["Power","Energy","Charge","Resistance"],a:1},
+      {q:"In Ohm’s law experiment, current is kept low to avoid:",c:["Melting of wire","Heating effect","Temperature rise","All of the above"],a:3},
+      {q:"A material that strictly obeys Ohm’s law is:",c:["Ohmic","Non-ohmic","Semiconductor","Dielectric"],a:0},
+      {q:"Which is correct?",c:["V = IR","R = V/I","I = V/R","All of the above"],a:3},
+      {q:"Conductance is reciprocal of:",c:["Resistance","Voltage","Current","Power"],a:0},
+      {q:"SI unit of conductance is:",c:["Ohm","Mho or Siemens","Volt","Joule"],a:1},
+      {q:"The power dissipated in resistor is:",c:["V/I","VI","I/R","IR"],a:1},
+      {q:"Which is dimension of resistance?",c:["ML²T⁻³I⁻²","MLT⁻²","MLT⁻³","ML²T⁻²"],a:0},
+      {q:"The device to supply constant voltage is:",c:["Cell/battery","Resistor","Ammeter","Rheostat"],a:0},
+      {q:"To increase current in circuit:",c:["Decrease resistance","Increase resistance","Increase length of wire","Add resistors in series"],a:0},
+      {q:"1 volt is equivalent to:",c:["1 joule per coulomb","1 coulomb per joule","1 watt per second","1 joule per second"],a:0},
+      {q:"Ammeter must have:",c:["Very high resistance","Very low resistance","Moderate resistance","Infinite resistance"],a:1},
+      {q:"Voltmeter must have:",c:["Very low resistance","Very high resistance","Zero resistance","Infinite current"],a:1},
+      {q:"When a cell is short-circuited, current is:",c:["Zero","Maximum","Minimum","Constant"],a:1},
+      {q:"Resistance of a good conductor is:",c:["High","Very high","Low","Infinite"],a:2},
+      {q:"Resistance of insulator is:",c:["High","Zero","Low","Moderate"],a:0},
+      {q:"If resistance = 0, conductor is:",c:["Superconductor","Conductor","Insulator","Semiconductor"],a:0},
+      {q:"A graph of V against I is drawn to determine:",c:["Power","Resistance","Charge","Energy"],a:1},
+      {q:"If slope of V–I graph increases, resistance:",c:["Decreases","Increases","Becomes zero","Becomes infinite"],a:1},
+      {q:"The relationship between V and I for ohmic conductor is:",c:["V ∝ 1/I","V ∝ I","V = constant","V = I²"],a:1},
+      {q:"The instrument used to open or close the circuit is:",c:["Key","Rheostat","Voltmeter","Fuse"],a:0},
+      {q:"The battery in the experiment provides:",c:["Potential difference","Resistance","Current reading","Mechanical energy"],a:0},
+      {q:"If I = 0.5 A and R = 4 Ω, voltage =:",c:["2 V","8 V","4 V","0.5 V"],a:1},
+      {q:"Ohm’s law is named after:",c:["Newton","Kirchhoff","Georg Simon Ohm","Volta"],a:2},
+      {q:"The symbol for resistance is:",c:["R","V","I","Ω"],a:0},
+      {q:"The device used to control current in circuits is:",c:["Ammeter","Rheostat","Transformer","Switch"],a:1},
+      {q:"The product of V and I gives:",c:["Resistance","Power","Charge","Energy"],a:1},
+      {q:"Conductance is the reciprocal of:",c:["Voltage","Current","Resistance","Power"],a:2},
+      {q:"The SI unit of conductance is:",c:["Ampere","Volt","Siemens","Coulomb"],a:2},
+      {q:"If current is halved, voltage is:",c:["Halved","Doubled","Zero","Constant"],a:0},
+      {q:"If resistance is doubled at constant V, current:",c:["Doubles","Halves","Remains same","Becomes zero"],a:1},
+      {q:"Which statement is correct?",c:["R = V/I","V = IR","I = V/R","All of the above"],a:3},
+      {q:"A straight line V–I graph proves that the material is:",c:["Ohmic","Non-ohmic","Semiconductor","Superconductor"],a:0},
+      {q:"Which is not an application of Ohm’s law?",c:["Finding unknown resistance","Designing electric circuits","Calculating power","Measuring mass"],a:3},
+      {q:"Which factor must be constant in Ohm’s law experiment?",c:["Pressure","Temperature","Mass","Time"],a:1},
+      {q:"The circuit symbol for resistor is:",c:["( )🔋","(Ω)","Zigzag line","Straight line"],a:2},
+      {q:"If resistance is 5 Ω and current is 2 A, voltage is:",c:["2.5 V","5 V","7 V","10 V"],a:3},
+      {q:"If resistance is 10 Ω and voltage is 20 V, current is:",c:["1 A","2 A","0.5 A","5 A"],a:1},
+      {q:"The slope of I–V graph represents:",c:["Resistance","1/Resistance","Power","Current"],a:1},
+      {q:"Which physical quantity is kept on Y-axis in the Ohm’s law graph?",c:["Current","Resistance","Voltage","Conductance"],a:2},
+      {q:"Which physical quantity is kept on X-axis in the Ohm’s law graph?",c:["Current","Voltage","Resistance","Power"],a:0},
+      {q:"The experimental resistance obtained in the lab was about:",c:["1.00 Ω","1.85 Ω","2.58 Ω","0.50 Ω"],a:1},
+      // Part B (sample from the PDF)
+      {q:"Refraction occurs when light:",c:["Changes medium","Stops","Reflects","Travels in vacuum"],a:0},
+      {q:"The instrument used in the experiment is:",c:["Concave lens","Rectangular glass block","Resistor","Voltmeter"],a:1},
+      {q:"The angle between incident ray and normal is:",c:["Angle of incidence","Angle of refraction","Angle of deviation","Angle of emergence"],a:0},
+      {q:"The angle between refracted ray and normal is:",c:["Angle of incidence","Angle of refraction","Critical angle","Angle of deviation"],a:1},
+      {q:"The ratio sin i/sin r is known as:",c:["Refractive index","Reflection coefficient","Diffraction ratio","Lateral shift"],a:0},
+      {q:"Snell’s law is stated as:",c:["sin i / sin r = n","i/r = n","tan i = r","cos i / cos r = n"],a:0},
+      {q:"The normal line is drawn:",c:["At right angle to surface","Parallel to surface","Along incident ray","Along refracted ray"],a:0},
+      {q:"If n = 1.5, then light travels in medium at:",c:["Faster speed than air","Slower speed than air","Equal speed","Infinite speed"],a:1},
+      {q:"Refractive index is given by:",c:["c/v","v/c","v×c","1/cv"],a:0},
+      {q:"If speed of light in medium is 2×10⁸ m/s, n = ? (c = 3×10⁸ m/s)",c:["1.0","1.5","2.0","3.0"],a:1},
+      {q:"The emergent ray from rectangular block is:",c:["Parallel to incident ray","At angle to incident ray","Perpendicular","Disappears"],a:0},
+      {q:"The lateral displacement increases with:",c:["Increase in thickness of block","Decrease in thickness","Constant block","Removal of block"],a:0},
+      {q:"At critical angle, angle of refraction is:",c:["0°","45°","90°","180°"],a:2},
+      {q:"When i > critical angle, phenomenon observed is:",c:["Reflection","Total internal reflection","Dispersion","Diffraction"],a:1},
+      {q:"Total internal reflection is used in:",c:["Lenses","Glass slabs","Optical fibres","Resistors"],a:2},
+      {q:"The experiment of refraction is carried out using:",c:["Rectangular glass prism","Copper wire","Metal plate","Resistor"],a:0},
+      {q:"The angle of incidence is denoted by:",c:["r","i","C","θ"],a:1},
+      {q:"The angle of refraction is denoted by:",c:["i","r","C","n"],a:1},
+      {q:"Snell’s law is mathematically expressed as:",c:["sin i = sin r","sin i / sin r = constant","i/r = n","tan i = sin r"],a:1},
+      {q:"The constant ratio sin i / sin r gives:",c:["Angle of deviation","Refractive index","Critical angle","Wavelength"],a:1},
+      {q:"The refractive index is symbolized by:",c:["r","n","i","c"],a:1},
+      {q:"If sin i = 0.5 and sin r = 0.3, n =:",c:["1.2","1.5","2.0","3.0"],a:1},
+      {q:"The refractive index obtained in the experiment was approximately:",c:["1.00","1.25","1.58","2.00"],a:2},
+      {q:"If n = 1.5, the critical angle is about:",c:["30°","41.8°","60°","75°"],a:1},
+      {q:"The critical angle is the angle of incidence in denser medium when:",c:["Angle of reflection = 0°","Angle of refraction = 90°","Angle of incidence = 90°","Angle of deviation = 0°"],a:1},
+      {q:"The line perpendicular to the surface at the point of incidence is called:",c:["Normal","Axis","Tangent","Bisector"],a:0},
+      {q:"Snell’s law relates:",c:["sin i and sin r","V and I","F and ma","E and mc²"],a:0},
+      {q:"The emergent ray from a glass block is:",c:["Parallel to incident ray","Perpendicular to incident ray","At 45° to incident ray","Opposite in direction"],a:0},
+      {q:"The apparent bending of a straw in water is due to:",c:["Refraction","Reflection","Scattering","Diffraction"],a:0},
+      {q:"The law of refraction is called:",c:["Snell’s law","Newton’s law","Faraday’s law","Joule’s law"],a:0},
+      {q:"In rectangular glass block experiment, if i = 45°, then r is:",c:["Less than 45°","Greater than 45°","Equal to 45°","90°"],a:0}
+    ];
+
+    // Utility: pick N random unique items
+    function pickRandom(bank, n){
+      const copy = bank.slice();
+      for(let i=copy.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];
+      }
+      return copy.slice(0,n);
+    }
+
+    let currentSet = pickRandom(questionBank,50);
+
+    const questionsDiv = document.getElementById('questions');
+    const testForm = document.getElementById('testForm');
+    const startBtn = document.getElementById('startBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultDiv = document.getElementById('result');
+    const timeEl = document.getElementById('time');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function renderQuestions(){
+      questionsDiv.innerHTML = '';
+      currentSet.forEach((it,idx)=>{
+        const container = document.createElement('div');
+        container.className='card question';
+        container.innerHTML = `<div><strong>Q${idx+1}.</strong> ${it.q}</div>`;
+        const choicesDiv = document.createElement('div');
+        choicesDiv.className='choices';
+        it.c.forEach((opt,optIdx)=>{
+          const id = `q${idx}_opt${optIdx}`;
+          const label = document.createElement('label');
+          label.innerHTML = `<input type="radio" name="q${idx}" id="${id}" value="${optIdx}"> ${String.fromCharCode(65+optIdx)}. ${opt}`;
+          choicesDiv.appendChild(label);
+        });
+        container.appendChild(choicesDiv);
+        questionsDiv.appendChild(container);
+      });
+    }
+
+    shuffleBtn.addEventListener('click',()=>{
+      currentSet = pickRandom(questionBank,50);
+      renderQuestions();
+      alert('A new random set of 50 questions has been selected. Click Start to begin the timed test.');
+    });
+
+    startBtn.addEventListener('click',()=>{
+      document.getElementById('setup').classList.add('hidden');
+      testForm.classList.remove('hidden');
+      renderQuestions();
+      startTimer(20*60);
+    });
+
+    resetBtn.addEventListener('click',()=>location.reload());
+
+    let timerInterval=null;
+    function startTimer(seconds){
+      let s=seconds;
+      updateDisplay(s);
+      timerInterval = setInterval(()=>{
+        s--; if(s<0){clearInterval(timerInterval); autoSubmit(); return;} updateDisplay(s);
+      },1000);
+    }
+    function updateDisplay(s){
+      const m = Math.floor(s/60); const sec = String(s%60).padStart(2,'0');
+      timeEl.textContent = `${m}:${sec}`;
+    }
+
+    function autoSubmit(){
+      alert('Time is up — your answers will be submitted automatically.');
+      grade();
+    }
+
+    submitBtn.addEventListener('click',grade);
+
+    function grade(){
+      clearInterval(timerInterval);
+      const form = new FormData(document.forms[0]);
+      let score=0; const perQuestion = 1;
+      const review = [];
+      currentSet.forEach((it,idx)=>{
+        const val = form.get(`q${idx}`);
+        const selected = val!==null ? parseInt(val,10) : null;
+        const correct = it.a;
+        if(selected===correct){ score += perQuestion; }
+        review.push({q:it.q, choices:it.c, selected, correct});
+      });
+
+      // Show result
+      resultDiv.classList.remove('hidden');
+      testForm.classList.add('hidden');
+      resultDiv.innerHTML = `<div class="score">You scored ${score} / ${currentSet.length}</div>
+        <div style="margin-top:10px"><button id="showReview">Show review</button> <button id="downloadResults">Download results (JSON)</button></div>
+        <div id="reviewArea" class="hidden" style="margin-top:12px"></div>`;
+
+      document.getElementById('showReview').addEventListener('click',()=>{
+        const area = document.getElementById('reviewArea'); area.classList.remove('hidden');
+        area.innerHTML = '';
+        review.forEach((r,i)=>{
+          const div = document.createElement('div'); div.className='card';
+          const selText = r.selected===null? 'No answer' : `${String.fromCharCode(65+r.selected)}. ${r.choices[r.selected]}`;
+          const corrText = `${String.fromCharCode(65+r.correct)}. ${r.choices[r.correct]}`;
+          div.innerHTML = `<strong>Q${i+1}.</strong> ${r.q}<br><em>Your answer:</em> ${selText}<br><em>Correct:</em> ${corrText}`;
+          area.appendChild(div);
+        });
+      });
+
+      document.getElementById('downloadResults').addEventListener('click',()=>{
+        const data = {score, total: currentSet.length, review};
+        const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download='PHY108_results.json'; a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // Download HTML copy of this test (current set)
+    downloadBtn.addEventListener('click',()=>{
+      const html = `<!doctype html>` + document.documentElement.innerHTML;
+      const blob = new Blob([html],{type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='PHY108_test_copy.html'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // initial render (not visible yet)
+    renderQuestions();
+  </script></body>
+</html>
